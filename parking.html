@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pametni parking</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#eef5f0);--muted:light-dark(#5a5f66,#9fb3a8);
+--free:#00a862;--busy:#e0413a;--asphalt:light-dark(#3b3f45,#2a2e33);--line:#f2c230;--band:light-dark(#eafaf2,#0d2419)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+h1{font:700 30px/1.05 "Space Grotesk",sans-serif;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);padding:22px 18px 18px}
+.wrap{max-width:520px;margin:0 auto}
+.big{display:flex;align-items:baseline;gap:10px;margin-top:14px}
+#broj{font:700 64px/1 "Space Grotesk",sans-serif;color:var(--free)}
+#broj.pun{color:var(--busy)}
+.big span{font-size:18px;color:var(--muted)}
+#poruka{margin:6px 0 0;font-weight:500}
+</style>
+<header><div class="wrap">
+<h1>Pametni parking</h1>
+<div class="big"><div id="broj">–</div><span>od 4 mjesta slobodno</span></div>
+<p id="poruka">Učitavam…</p>
+</div></header>
+
+<style>
+main{padding:20px 18px 30px}
+.lot{background:var(--asphalt);border-radius:14px;padding:12px;display:grid;gap:10px}
+.red{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mjesto{aspect-ratio:7/9;border-radius:8px;border:3px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;font:700 22px "Space Grotesk",sans-serif;transition:background .4s}
+.mjesto.slob{background:rgba(0,168,98,.85)}
+.mjesto.zauz{background:rgba(224,65,58,.9)}
+.mjesto small{font:500 13px Inter,sans-serif}
+.auto{width:38%;aspect-ratio:1/1.8;background:#1b1b1f;border-radius:10px 10px 6px 6px;position:relative}
+.auto::before{content:"";position:absolute;left:12%;right:12%;top:18%;height:22%;background:#8fb8d8;border-radius:4px}
+.kolovoz{height:54px;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:13px;border-block:2px dashed rgba(255,255,255,.5);padding:0 6px}
+.info{margin-top:14px;color:var(--muted);font-size:14px}
+.leg{display:flex;gap:16px;margin-top:8px;font-size:14px}
+.leg b{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+</style>
+<main><div class="wrap">
+<div class="lot">
+<div class="red"><div class="mjesto" id="m0"></div><div class="mjesto" id="m1"></div></div>
+<div class="kolovoz"><span>Ulaz →</span><span>→ Izlaz</span></div>
+<div class="red"><div class="mjesto" id="m2"></div><div class="mjesto" id="m3"></div></div>
+</div>
+<div class="leg"><span><b style="background:var(--free)"></b>Slobodno</span><span><b style="background:var(--busy)"></b>Zauzeto</span></div>
+<p class="info" id="vrijeme">Osvježava se svakih 15 sekundi.</p>
+</div></main>
+
+<script>
+{
+const KANAL = 3619977;
+const URL = "https://api.thingspeak.com/channels/" + KANAL + "/feeds/last.json";
+
+function crtaj(d) {
+  let slobodno = 0;
+  for (let i = 0; i < 4; i++) {
+    const zauz = d["field" + (i + 2)] === "1";
+    if (!zauz) slobodno++;
+    const el = document.getElementById("m" + i);
+    el.className = "mjesto " + (zauz ? "zauz" : "slob");
+    el.innerHTML = "P" + (i + 1) + (zauz ? '<div class="auto"></div><small>Zauzeto</small>' : "<small>Slobodno</small>");
+  }
+  const broj = document.getElementById("broj");
+  broj.textContent = slobodno;
+  broj.className = slobodno === 0 ? "pun" : "";
+  document.getElementById("poruka").textContent = slobodno === 0 ? "Parking je pun." : "Ima mjesta, dobrodošli!";
+  const t = new Date(d.created_at);
+  document.getElementById("vrijeme").textContent =
+    "Zadnja promjena: " + t.toLocaleString("bs-BA", {hour: "2-digit", minute: "2-digit", day: "numeric", month: "numeric"}) + ". Osvježava se svakih 15 sekundi.";
+}
+
+async function ucitaj() {
+  try {
+    const r = await fetch(URL + "?t=" + Date.now());
+    const d = await r.json();
+    if (!d || d === -1 || !d.created_at) throw 0;
+    crtaj(d);
+  } catch (e) {
+    document.getElementById("poruka").textContent = "Nema veze sa serverom, pokušavam ponovo…";
+  }
+}
+
+ucitaj();
+setInterval(ucitaj, 15000);
+}
+</script>
+</body>
+</html>
