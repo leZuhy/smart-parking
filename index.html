@@ -55,6 +55,28 @@ main{padding:20px 18px 30px}
 <p class="info" id="vrijeme">Osvježava se svakih 15 sekundi.</p>
 </div></main>
 
+<style>
+.rampa{background:var(--band);padding:20px 18px 30px}
+.rampa h2{font:700 22px "Space Grotesk",sans-serif;margin:0 0 4px}
+.rampa p{margin:0 0 12px;color:var(--muted);font-size:14px}
+#pin{width:100%;font:500 22px Inter,sans-serif;letter-spacing:6px;text-align:center;padding:12px;border-radius:10px;border:2px solid var(--muted);background:var(--bg);color:var(--ink)}
+.dugmad{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.dugmad button{min-height:52px;border:0;border-radius:10px;font:700 17px "Space Grotesk",sans-serif;color:#fff;background:var(--free);cursor:pointer}
+.dugmad button.izl{background:#2a62b5}
+.dugmad button:disabled{opacity:.5}
+#status{margin-top:10px;font-weight:500;min-height:1.5em}
+</style>
+<section class="rampa"><div class="wrap">
+<h2>Otvori rampu</h2>
+<p>Upiši svoj PIN i izaberi rampu. Rampa se otvori za par sekundi.</p>
+<input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+<div class="dugmad">
+<button id="bUlaz">Otvori ulaz</button>
+<button id="bIzlaz" class="izl">Otvori izlaz</button>
+</div>
+<div id="status"></div>
+</div></section>
+
 <script>
 {
 const KANAL = 3619977;
@@ -91,6 +113,32 @@ async function ucitaj() {
 
 ucitaj();
 setInterval(ucitaj, 15000);
+
+// ---- Otvaranje rampe: komanda ide u ThingSpeak TalkBack, ESP32 je pokupi i provjeri PIN ----
+const TB_ID = "58905";
+const TB_KEY = "5VU94YXPOVN34YLF";   // bez tacnog PIN-a ovaj kljuc ne otvara nista
+
+async function otvori(akcija) {
+  const pin = document.getElementById("pin").value.trim();
+  const st = document.getElementById("status");
+  if (!/^[0-9]{4}$/.test(pin)) { st.textContent = "PIN mora imati 4 cifre."; return; }
+  const dugmad = document.querySelectorAll(".dugmad button");
+  dugmad.forEach(b => b.disabled = true);
+  try {
+    await fetch("https://api.thingspeak.com/talkbacks/" + TB_ID + "/commands", {
+      method: "POST",
+      mode: "no-cors",
+      body: new URLSearchParams({ api_key: TB_KEY, command_string: akcija + ":" + pin })
+    });
+    st.textContent = "Zahtjev poslan. Ako je PIN tačan, rampa se otvara za par sekundi.";
+  } catch (e) {
+    st.textContent = "Nema veze sa serverom, pokušaj ponovo.";
+  }
+  document.getElementById("pin").value = "";
+  setTimeout(() => dugmad.forEach(b => b.disabled = false), 5000);  // ne dozvoli spam
+}
+document.getElementById("bUlaz").onclick = () => otvori("ULAZ");
+document.getElementById("bIzlaz").onclick = () => otvori("IZLAZ");
 }
 </script>
 </body>
