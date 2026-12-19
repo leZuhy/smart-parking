@@ -73,6 +73,7 @@ main{padding:20px 18px 30px}
 <div class="dugmad">
 <button id="bUlaz">Otvori ulaz</button>
 <button id="bIzlaz" class="izl">Otvori izlaz</button>
+<button onclick="posalji('MAHNI')">Mahni rampom</button>
 </div>
 <div id="status"></div>
 </div></section>
@@ -117,6 +118,14 @@ setInterval(ucitaj, 15000);
 // ---- Otvaranje rampe: komanda ide u ThingSpeak TalkBack, ESP32 je pokupi i provjeri PIN ----
 const TB_ID = "58905";
 const TB_KEY = "5VU94YXPOVN34YLF";   // bez tacnog PIN-a ovaj kljuc ne otvara nista
+
+function posalji(komanda){
+  fetch("https://api.thingspeak.com/talkbacks/" + TB_ID +"/commands",{
+    method: "POST",
+    mode: "no-cors",
+    body: new URLSearchParams({api_key: TB_KEY, command_string: komanda})
+  });
+}
 
 async function otvori(akcija) {
   const pin = document.getElementById("pin").value.trim();
